@@ -77,14 +77,14 @@ class TestDocumentService:
             create_metadata_mock,
         )
 
-        result = await document_service.save_document(
-            document_file=uploaded_file,
-            file_extension=".pdf",
-            file_size=1024,
-            db_session=db_session,
-        )
+        with pytest.raises(document_service.DocumentStorageError):
+            await document_service.save_document(
+                document_file=uploaded_file,
+                file_extension=".pdf",
+                file_size=1024,
+                db_session=db_session,
+            )
 
-        assert result is None
         create_metadata_mock.assert_not_awaited()
         db_session.commit.assert_not_awaited()
         db_session.rollback.assert_not_awaited()
@@ -117,7 +117,10 @@ class TestDocumentService:
             delete_file_mock,
         )
 
-        with pytest.raises(RuntimeError, match="metadata insert failed") as exc_info:
+        with pytest.raises(
+            document_service.DocumentPersistenceError,
+            match="Failed to persist the uploaded document.",
+        ) as exc_info:
             await document_service.save_document(
                 document_file=uploaded_file,
                 file_extension=".pdf",
@@ -125,7 +128,7 @@ class TestDocumentService:
                 db_session=db_session,
             )
 
-        assert exc_info.value is persistence_error
+        assert exc_info.value.__cause__ is persistence_error
         db_session.rollback.assert_awaited_once()
         delete_file_mock.assert_awaited_once_with(saved_file_path)
 
@@ -158,7 +161,10 @@ class TestDocumentService:
             delete_file_mock,
         )
 
-        with pytest.raises(RuntimeError, match="commit failed") as exc_info:
+        with pytest.raises(
+            document_service.DocumentPersistenceError,
+            match="Failed to persist the uploaded document.",
+        ) as exc_info:
             await document_service.save_document(
                 document_file=uploaded_file,
                 file_extension=".pdf",
@@ -166,7 +172,7 @@ class TestDocumentService:
                 db_session=db_session,
             )
 
-        assert exc_info.value is commit_error
+        assert exc_info.value.__cause__ is commit_error
         db_session.rollback.assert_awaited_once()
         delete_file_mock.assert_awaited_once_with(saved_file_path)
 
@@ -198,7 +204,10 @@ class TestDocumentService:
             AsyncMock(return_value=False),
         )
 
-        with pytest.raises(RuntimeError, match="commit failed") as exc_info:
+        with pytest.raises(
+            document_service.DocumentPersistenceError,
+            match="Failed to persist the uploaded document.",
+        ) as exc_info:
             await document_service.save_document(
                 document_file=uploaded_file,
                 file_extension=".pdf",
@@ -206,5 +215,5 @@ class TestDocumentService:
                 db_session=db_session,
             )
 
-        assert exc_info.value is commit_error
+        assert exc_info.value.__cause__ is commit_error
         db_session.rollback.assert_awaited_once()

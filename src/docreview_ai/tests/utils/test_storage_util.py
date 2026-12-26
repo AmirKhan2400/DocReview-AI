@@ -39,13 +39,14 @@ class TestStorageUtil:
             size=len(b"document content"),
         )
 
-        with pytest.raises(OSError):
-            await storage_util.save_file_into_storage(
-                file=uploaded_file,
-                file_uuid="test-uuid",
-                file_extension=".pdf",
-                storage_path=str(invalid_storage_path),
-            )
+        result = await storage_util.save_file_into_storage(
+            file=uploaded_file,
+            file_uuid="test-uuid",
+            file_extension=".pdf",
+            storage_path=str(invalid_storage_path),
+        )
+
+        assert result is None
 
     @pytest.mark.asyncio
     async def test_save_file_into_storage_invalid_input_file(self, tmp_path):
